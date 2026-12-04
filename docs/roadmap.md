@@ -69,26 +69,33 @@ Cross-cutting items are tagged inside the tasks that own them:
 
 Design (agreed 2026-11-30): `docs/phase-0.5-design.md`, the five interfaces I1–I5 between the lanes. After this phase nobody waits for another lane: every lane develops against the contracts and the fakes, then swaps in the real component. Tools under `tools/` follow the same lint/test convention as services; P0.5-2 adds `tools/*` to `scripts/projects.sh` discovery.
 
-- [ ] **P0.5-1 Contracts** (`contracts/`) · Owner: A (leads), with B and C
+- [x] **P0.5-1 Contracts** (`contracts/`) · Owner: A (leads), with B and C
   - Machine-checkable versions of `docs/phase-0.5-design.md` §2–§6 (I1–I5):
     - `ws-protocol.schema.json`: every client→server and server→client message, including the stroke `cid` (D5);
-    - `ai-stream.schema.json`: the `ai:snapshots` entry `{room, round, seq}` and the `ai_guess` payload;
-    - `model.md`: the ONNX input/output contract (input name, shape `[1,1,28,28]` float32, normalization, output = 50 scores in `categories.txt` order);
+    - `ai-stream.schema.json`: the `ai:snapshots` entry `{room, round, seq, enqueuedAt}` and the `ai_guess` payload;
+    - `model.md`: the ONNX input/output contract (input name, shape `[N,1,28,28]` float32, normalization, output = 50 scores in `categories.txt` order);
     - `services.md`: per service, the env vars, port, `/healthz` `/readyz` `/metrics` behaviour and metric names. Start from what the chart already injects (P2-2): `PORT` (8080), `VERSION`, `POD_NAME`, `COMPONENT`, `LOG_LEVEL`, `SNAPSHOT_INTERVAL_MS`, `REDIS_URL`, and libpq's `PGHOST` `PGPORT` `PGDATABASE` `PGUSER` `PGPASSWORD`. Pods run as uid 1000 with a read-only root filesystem (only `/tmp` writable);
     - histogram buckets for `drawguess_stroke_fanout_seconds` and `drawguess_ai_inference_seconds`: `0.005, 0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 2.5`. 0.15 is a boundary so G4's "p99 < 150 ms" reads exactly; the stub and the dashboard already use these;
     - `fixtures/*.jsonl`: example sessions (join, strokes, reconnect with `lastSeq`, `ai_guess`, `ai_status`, `round_end`).
   - Rule: changing anything in `contracts/` needs the other two lanes' approval (`docs/team-plan.md`).
   - Acceptance: `make lint` validates every fixture against its schema and fails on an invalid one.
+  - Done: `contracts/` is a Node project (`scripts/projects.sh` discovers it), so `make lint` runs `validate.mjs` (valid fixtures pass, every `fixtures/invalid/` line is rejected for the error it names, `fixtures/lenient/` pins the lenient-receiver rule, coverage of every message type, `metrics.json`) and `make test` proves it fails on broken fixtures and schemas. Open questions for B and C are in the PR.
 
 - [ ] **P0.5-2 Mock WebSocket server** (`tools/mock-ws/`) · Owner: B · Needs: P0.5-1
   - Small Node server that speaks the contract protocol: rooms, stroke broadcast with `seq`, `lastSeq` replay, a round timer, a fake `ai_guess` every few seconds, and an admin endpoint that sends `reconnect` to all clients (simulates a pod shutdown).
   - Used by: the frontend (P1-4) and k6 (P3-3) until the real game-server is ready.
   - Acceptance: two `wscat` clients in one room see each other's strokes; every message it sends validates against `ws-protocol.schema.json` in its unit tests.
 
-- [ ] **P0.5-3 Fake AI worker** (`tools/fake-ai/`) · Owner: A · Needs: P0.5-1
+- [x] **P0.5-3 Fake AI worker** (`tools/fake-ai/`) · Owner: A · Needs: P0.5-1
   - Reads `ai:snapshots` in group `ai-workers`, publishes a random `ai_guess` (the secret word with probability `P_CORRECT`), `XACK`s, clears `ai:pending:{room}`, refreshes `ai:last_ok`. Modes via env: `ok`, `slow` (delay), `down` (stops refreshing `ai:last_ok`).
   - Used by: game-server development (P1-2, P2-5a) until the real worker is ready.
   - Acceptance: an enqueued snapshot produces a valid `ai_guess` within 1 s; in `down` mode `ai:last_ok` expires.
+  - Done (details in `tools/fake-ai/README.md`): Node 24 + ioredis; `startFakeAi()` for in-process use (`setMode` at runtime) and a CLI (`MODE`, `P_CORRECT`, `AI_DELAY_MS`, `POD_NAME`, `KEY_PREFIX`). `down` stops the heartbeat and reading, like a dead worker; entries read just as it goes down stay pending and are answered after recovery. Every published envelope is validated against `contracts/`.
+  - Verified against local Redis 8.10.3 (`make dev-deps`), 28 tests × 4 runs: enqueue → valid `ai_guess` in 3.0–3.6 ms; in `down` mode `ai:last_ok` was gone 10.0 s after switching, nothing was published while down, and the waiting snapshot was answered after recovery. Also verified: the group is recreated after Redis loses it; killing the reader connection while it is blocked (`CLIENT KILL`) does not stop it answering, and an entry whose reply was lost is re-read, after a reconnect and after a timed-out read without a disconnect (mutation checks confirmed both tests fail without the re-read); SIGTERM with Redis stopped exits 0 within 20 ms.
+  - Human notes:
+    - CI has no Redis, so CI runs only the unit tests; the integration tests (`REQUIRE_REDIS=1 npm test` with `REDIS_URL`) must be run locally. A Redis service in CI would also help P1-2 / P1-3 (lane C's call).
+    - Run `make dev-deps` again after WSL restarts: the dev containers do not come back on their own.
+    - `make test` failed once on the development laptop (WSL) right after the Redis stop/start check and was not reproduced in 18 later runs; the failing project was not captured. If it happens again, keep the full output.
 
 - [ ] **P0.5-4 Dummy ONNX model** · Owner: B · Needs: P0.5-1
   - Script that writes a random-weight `model.onnx` satisfying `contracts/model.md`.
@@ -116,7 +123,7 @@ Every service project follows the lint/test convention in `AGENTS.md` §6 (npm `
   - Download QuickDraw simplified data for the categories in `categories.txt` (~50), train a small CNN on 28×28 rasters, export `model.onnx`.
   - Acceptance: top-1 validation accuracy ≥ 80 %; ONNX file < 5 MB; passes the `contracts/model.md` test; a script prints predictions for 5 sample drawings. The model file is published as a release asset or stored via Git LFS — not as a plain git blob.
 
-- [ ] **P1-2 Game server core** · Owner: A · Needs: P0.5-1, P0.5-3
+- [x] **P1-2 Game server core** · Owner: A · Needs: P0.5-1, P0.5-3
   - WebSocket server implementing the protocol in `architecture.md` §3; rooms, strokes with `seq`, round timer, scoring; Redis keys per §4.
   - R3: default local config uses Redis `16379` / PostgreSQL `15432` (never 6379/5432); test helpers use a unique key prefix and refuse to run against a non-empty Redis/database they did not create.
   - Demo pitfall (D10): cap strokes per round and points per stroke (reject beyond the cap), so no snapshot can grow without bound and crash the AI.
@@ -124,6 +131,9 @@ Every service project follows the lint/test convention in `AGENTS.md` §6 (npm `
   - Demo pitfall (D14): rate-limit **per connection** (strokes and chat per second, oversized messages) in the server; Traefik cannot tell players apart on k3d.
   - Demo pitfall (D15): send an application-level heartbeat (e.g. `{"type":"ping"}` every 2 s, part of the contract) so clients can detect a dead path; a dead node does not always close the socket.
   - Acceptance: unit tests for room logic and protocol validation; contract tests pass; two `wscat` clients in one room see each other's strokes.
+  - Done (details in `services/game-server/README.md`): Node 24 + TypeScript run directly (type stripping, `tsc --noEmit` in lint), `ws`, `ioredis`, `pg`, `prom-client`. Built on Redis Pub/Sub and a per-room lease from the start; stroke/clear (cid dedupe, 2000 cap, `seq`, list append, publish) and round transitions are single Lua scripts (compare-and-set), so P2-3 is mostly verification. Scores also go to PostgreSQL (`round_scores`, asynchronous). Minimal SIGTERM (reconnect + 1012); the rest is P2-4. Provisional answers to the P0.5-1 open questions are listed in the README.
+  - Verified against local Redis 8.10.3 + PostgreSQL 18.7: 36 tests (11 unit/contract tests also run in CI; 25 integration tests need `REDIS_URL`); after every test, every frame a test client received is checked against `contracts/` and 16 KB, and what the server writes to Redis against `ai-stream.schema.json`. Two clients see each other's strokes (also via the real entry point `node src/main.ts`); with the fake AI (`P_CORRECT=1`) the guess ends the round and both players score 10 + seconds left; the image runs as uid 1000 with a read-only root filesystem.
+  - Human notes: CI has no Redis, so CI runs only the unit and contract tests; run the integration tests locally (`REQUIRE_REDIS=1 npm test`). The image carries copies of `contracts/*.json` and `categories.txt` (build context is the service folder); `npm run lint` fails when they drift.
 
 - [ ] **P1-3 AI worker** · Owner: B · Needs: P0.5-1, P0.5-4
   - Consumer group on `ai:snapshots`, rasterize strokes, ONNX inference, publish `ai_guess`, `XACK`, clear `ai:pending:{room}`, refresh `ai:last_ok`.
