@@ -9,7 +9,7 @@ PLAYERS ?= 200
 EXPOSE  ?= 0
 SAVE    ?= 0
 
-.PHONY: help tools preflight preflight-measure host-sysctl dev-deps dev-deps-down dev-env \
+.PHONY: help tools preflight preflight-measure host-sysctl dev-deps dev-deps-down dev-env compose compose-down \
         cluster-up cluster-down cache-down build preload stub-image deploy monitoring grafana keda lint test loadtest \
         demo-1 demo-2 demo-3 demo-4 demo-5 demo-6 demo-7 demo-8 demo-9 demo-10
 
@@ -42,6 +42,12 @@ dev-deps-down: ## Remove the local Redis/PostgreSQL and their data
 
 dev-env: ## Print REDIS_URL / PG* exports for the local dependencies (use with eval)
 	@scripts/dev-deps.sh env
+
+compose: ## Whole game in Docker Compose on http://localhost:8081 (no Kubernetes; P1-5)
+	@scripts/compose.sh up
+
+compose-down: ## Remove the Compose game and its data
+	@scripts/compose.sh down
 
 ##@ Cluster
 cluster-up: ## Create the k3d cluster (EXPOSE=1 binds ingress on 0.0.0.0 for the live demo)

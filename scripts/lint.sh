@@ -7,6 +7,8 @@
 #   - Helm chart (deploy/helm/drawguess): `helm lint` + `helm template` per values file, and
 #     the app images (defaults = the real images) and env with stub vs real images (stub
 #     knobs only on the stub, I4 variables always)
+#   - Compose (docker-compose.yml): valid, only the gateway published on 127.0.0.1, app
+#     containers uid 1000 and read-only
 #   - Grafana dashboards: valid JSON
 # Projects are discovered, so a new service is linted as soon as it exists.
 source "$(dirname "$0")/lib.sh"
@@ -149,6 +151,31 @@ if [[ -f $rules ]]; then
   "${promtool[@]}" check rules "$rules" >/dev/null
   "${promtool[@]}" test rules "$rule_tests" >/dev/null
   ok "promtool: rules valid, $(grep -c '^  - name:' "$rule_tests") rule test(s) pass"
+fi
+
+# P1-5: the Compose stack resolves; only the gateway is published, and only on 127.0.0.1 (R3,
+# R5: Redis / PostgreSQL stay unpublished, nothing listens on 0.0.0.0); the app containers run
+# as the chart runs them (rule 6).
+if [[ -f docker-compose.yml ]]; then
+  info "== compose"
+  require_tool docker
+  docker compose -f docker-compose.yml config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+bad = []
+for name, s in services.items():
+    for p in s.get("ports", []):
+        if name != "gateway" or p.get("host_ip") != "127.0.0.1":
+            host = p.get("host_ip", "0.0.0.0")
+            port = p.get("published")
+            bad.append(f"{name} publishes {host}:{port} (only the gateway, on 127.0.0.1)")
+    if s.get("image", "").startswith("drawguess/"):
+        if s.get("user") != "1000:1000" or not s.get("read_only") or "ALL" not in s.get("cap_drop", []):
+            bad.append(f"{name}: needs user 1000:1000, read_only and cap_drop ALL (AGENTS.md rule 6)")
+if bad:
+    sys.exit("\n".join(bad))
+' || die "docker-compose.yml: see above"
+  ok "compose: valid; only the gateway is published, on 127.0.0.1; app containers uid 1000, read-only"
 fi
 
 shopt -s nullglob

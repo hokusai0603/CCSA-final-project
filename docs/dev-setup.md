@@ -18,6 +18,8 @@ eval "$(make -s dev-env)"      # REDIS_URL and PG* for them
 
 Docker Engine must be usable without sudo (`docker ps` works; user in the `docker` group, then log out and in).
 
+To play the whole game without Kubernetes: `make compose`, then open `http://localhost:8081` (`make compose-down` removes it). It needs Docker only, builds the real images (the first build downloads the model and takes a few minutes) and runs next to `make dev-deps` and the k3d cluster without port clashes.
+
 ## Windows (WSL2)
 
 Do everything **inside the WSL Ubuntu shell**, not PowerShell or Git Bash.
@@ -40,7 +42,7 @@ Do everything **inside the WSL Ubuntu shell**, not PowerShell or Git Bash.
 
 WSL2's wall clock can be stepped back now and then (seen: ~1.44 s every ~30 s, `dmesg`: "Time jumped backwards"). Demo times are taken on the wall clock, so a demo run during which the clock was stepped is marked unofficial at its end (`clockDriftMs` in the result). Numbers from a WSL2 machine are rehearsals anyway: official ones come from the measurement machine.
 
-A Windows browser reaches the cluster at `http://localhost:8080` (WSL forwards localhost). Phones on the LAN cannot reach a WSL2 cluster without extra Windows networking setup, so the live demo runs on the Linux machine.
+A Windows browser reaches the cluster at `http://localhost:8080` and `make compose` at `http://localhost:8081` (WSL forwards localhost). Phones on the LAN cannot reach a WSL2 cluster without extra Windows networking setup, so the live demo runs on the Linux machine.
 
 > These WSL2 steps follow the official WSL/Docker documentation but have not been run on this project yet. On first setup, run `make preflight` and report anything it flags.
 

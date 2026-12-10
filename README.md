@@ -45,7 +45,15 @@ Details: [`docs/goals.md`](docs/goals.md) · Demo script (10 scenarios): [`docs/
 
 Start with [`AGENTS.md`](AGENTS.md), then take the next task in your lane from [`docs/roadmap.md`](docs/roadmap.md). Lanes, ownership and how the team works in parallel: [`docs/team-plan.md`](docs/team-plan.md).
 
-## Quick start (once Phase 1–2 tasks are implemented)
+## Quick start
+
+Play it on one machine without Kubernetes (Docker only):
+
+```bash
+make compose           # http://localhost:8081 ; make compose-down removes it
+```
+
+The Kubernetes stack:
 
 ```bash
 make help              # list all targets

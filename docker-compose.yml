@@ -1,0 +1,138 @@
+# The whole game on one machine without Kubernetes (P1-5, IC1): http://localhost:8081.
+#   make compose        build the images with the same tag as `make build`, start, wait until healthy
+#   make compose-down   stop and remove the containers and their data volumes
+# Plain `docker compose up` from the repo root works too: it always builds (Docker's cache makes
+# that quick) and tags the images :local.
+#
+# - Gateway (deploy/compose/gateway.conf) stands in for the Ingress: / -> frontend,
+#   /ws -> game-server. Only the gateway is published, on 127.0.0.1:8081 (R3, R5: next to
+#   k3d's 8080 and `make dev-deps`' 16379 / 15432); Redis and PostgreSQL are not published.
+# - App containers run as the chart runs them (AGENTS.md rule 6): uid/gid 1000, read-only root
+#   filesystem with only /tmp writable, no capabilities. A Compose run catches what the
+#   cluster would reject.
+# - Environment as in contracts/services.md. POD_NAME is left out: both services fall back to
+#   the hostname (the container id), which stays unique with `--scale`.
+# - The PostgreSQL password is a fixed local-only value, not a secret (as in
+#   deploy/dev/docker-compose.deps.yml): the database is reachable only on this stack's network.
+name: drawguess-compose
+
+x-app: &app
+  user: "1000:1000"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  labels: {drawguess.compose: "1"}
+  restart: unless-stopped
+  # The chart's terminationGracePeriodSeconds: game-server and ai-inference drain on SIGTERM.
+  stop_grace_period: 30s
+
+x-env: &env
+  PORT: "8080"
+  VERSION: ${DRAWGUESS_TAG:-local}
+  LOG_LEVEL: info
+
+services:
+  gateway:
+    <<: *app
+    # The frontend image is nginx; the gateway runs it with its own config.
+    image: drawguess/frontend:${DRAWGUESS_TAG:-local}
+    pull_policy: never
+    volumes: [./deploy/compose/gateway.conf:/etc/nginx/nginx.conf:ro]
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      frontend: {condition: service_healthy}
+      game-server: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/readyz]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  frontend:
+    <<: *app
+    image: drawguess/frontend:${DRAWGUESS_TAG:-local}
+    build: services/frontend
+    pull_policy: build
+    environment:
+      <<: *env
+      COMPONENT: frontend
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/readyz]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  game-server:
+    <<: *app
+    image: drawguess/game-server:${DRAWGUESS_TAG:-local}
+    build: services/game-server
+    pull_policy: build
+    environment:
+      <<: *env
+      COMPONENT: game-server
+      SNAPSHOT_INTERVAL_MS: "1000"
+      REDIS_URL: redis://redis:6379
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: drawguess
+      PGUSER: drawguess
+      PGPASSWORD: drawguess-compose
+    depends_on:
+      redis: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/readyz]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  ai-inference:
+    <<: *app
+    image: drawguess/ai-inference:${DRAWGUESS_TAG:-local}
+    build: services/ai-inference
+    pull_policy: build
+    environment:
+      <<: *env
+      COMPONENT: ai-inference
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      # The image has Python but no wget or curl.
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Same images and settings as the chart (deploy/helm/drawguess/values.yaml).
+  redis:
+    image: redis:8.10.3-alpine3.23
+    command: [redis-server, --appendonly, "yes", --appendfsync, everysec, --maxmemory, 200mb, --maxmemory-policy, noeviction]
+    volumes: [redis-data:/data]
+    labels: {drawguess.compose: "1"}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  postgres:
+    image: postgres:18.7-alpine3.24
+    environment:
+      POSTGRES_DB: drawguess
+      POSTGRES_USER: drawguess
+      POSTGRES_PASSWORD: drawguess-compose
+    volumes: [pg-data:/var/lib/postgresql]
+    labels: {drawguess.compose: "1"}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U drawguess -d drawguess]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+volumes:
+  redis-data:
+  pg-data:
