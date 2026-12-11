@@ -1,7 +1,7 @@
 import { GameClient, type Status } from './client.ts';
 import { Countdown, formatClock } from './countdown.ts';
 import { Painter } from './painter.ts';
-import { aiCountdown, lobby, roundVerdict } from './lobby.ts';
+import { RESULT_MS, aiCountdown, lobby, matchResult, resultCountdown, roundVerdict } from './lobby.ts';
 import { VERSION_POLL_MS, fetchVersion } from './version.ts';
 import {
   CHAT_MAX, NAME_MAX, ROOM_PATTERN, isCorrect,
@@ -77,7 +77,7 @@ const g = {
   players: [] as PlayerInfo[],
   hostId: null as string | null,
   guesses: 0, // ai_guess messages this round
-  matchOver: false, // match_end shown: keep its result on the canvas until the next start
+  resultUntil: 0, // the result screen shows until then (ms), then the lobby
 };
 let color = PALETTE[0];
 let width = 4;
@@ -116,15 +116,19 @@ function renderScore(): void {
   }
   $('match-round').textContent = g.matchRound && g.phase !== 'waiting' ? String(g.matchRound) : '–';
   $('match-rounds').textContent = String(g.matchRounds);
-  const dots = $('dots');
-  dots.replaceChildren(...Array.from({ length: g.matchRounds }, (_, i) => {
+  $('dots').replaceChildren(...roundDots());
+}
+
+/** One dot per round of the match: the winner's colour, grey for nobody, light for the current one. */
+function roundDots(): HTMLElement[] {
+  return Array.from({ length: g.matchRounds }, (_, i) => {
     const d = document.createElement('span');
     const r = g.results[i];
     if (r) d.style.background = TEAM_COLOR[r];
     else if (r === null) d.style.background = '#4A4A52';
     else if (i === g.matchRound - 1 && g.phase === 'drawing') d.style.background = '#9A9AA3';
     return d;
-  }));
+  });
 }
 
 /** Everything that changes with time or the lobby: clock, AI countdown, tools, lobby buttons. */
@@ -159,7 +163,13 @@ function renderLive(): void {
     ? 'Watching · the teams\' canvases are hidden'
     : 'Your team\'s canvas · the other team cannot see it';
 
-  const inLobby = g.phase === 'waiting' && client.status !== 'replaced';
+  const showingResult = g.resultUntil > now;
+  if (showingResult) {
+    const left = g.resultUntil - now;
+    $('result-countdown').textContent = resultCountdown(left);
+    $('result-bar').style.width = `${(left / RESULT_MS) * 100}%`;
+  }
+  const inLobby = g.phase === 'waiting' && client.status !== 'replaced' && !showingResult;
   $('lobby').hidden = !inLobby;
   if (inLobby) {
     const v = lobby({ players: g.players, hostId: g.hostId, me: client.playerId, connected: client.status === 'connected' });
@@ -290,10 +300,34 @@ function setAiDown(down: boolean): void {
   else if (g.phase === 'drawing') roundClock.resume(now);
 }
 
-/** The canvas overlay for the lobby (unless the last match's result is still shown). */
+/** The canvas overlay for the lobby. */
 function lobbyOverlay(): void {
-  if (g.matchOver) return;
   overlay({ title: 'Lobby', big: 'Get ready', note: 'press Ready · the host starts the match when everyone is' });
+}
+
+// The result screen after match_end: winner, final score, a dot per round; RESULT_MS later
+// the page is back in the lobby (the room already is: the server resets ready at match_end).
+let resultTimer: ReturnType<typeof setTimeout> | undefined;
+function showResult(winner: Team | null, scores: TeamScores): void {
+  const v = matchResult(winner, myTeam());
+  $('result-title').textContent = v.title;
+  const big = $('result-big');
+  big.textContent = v.big;
+  big.style.color = winner ? TEAM_COLOR[winner] : '';
+  $('result-a').textContent = String(scores.a);
+  $('result-b').textContent = String(scores.b);
+  $('result-dots').replaceChildren(...roundDots());
+  g.resultUntil = Date.now() + RESULT_MS;
+  $('result').hidden = false;
+  clearTimeout(resultTimer);
+  resultTimer = setTimeout(hideResult, RESULT_MS);
+}
+
+function hideResult(): void {
+  clearTimeout(resultTimer);
+  g.resultUntil = 0;
+  $('result').hidden = true;
+  renderLive();
 }
 
 // The release version (demo 4): shown once known; highlighted for a few seconds when it changes.
@@ -348,10 +382,10 @@ function onMessage(msg: ServerMsg): void {
       roundClock.set(msg.timeLeftMs, msg.paused && msg.phase === 'drawing', now);
       $('ai-banner').hidden = !msg.paused;
       if (msg.phase === 'waiting') {
-        g.matchOver = false;
-        lobbyOverlay();
+        lobbyOverlay(); // under the result screen if it still shows
         renderGuesses('Waiting for the match', null);
       } else {
+        hideResult();
         overlay(msg.phase === 'drawing' ? null : { title: 'Next round starts soon' });
         if (msg.phase === 'drawing' && msg.you.team) renderGuesses('Draw together: the AI is watching', null);
         if (!msg.you.team) renderGuesses('You are watching', null, 'teams play hidden canvases');
@@ -370,8 +404,8 @@ function onMessage(msg: ServerMsg): void {
       if (msg.matchRound === 1) {
         g.results = [];
         g.teamScores = { a: 0, b: 0 };
-        g.matchOver = false;
       }
+      hideResult(); // a new match started while it still showed
       g.guesses = 0;
       roundClock.set(msg.durationMs, !$('ai-banner').hidden, now);
       overlay(null);
@@ -411,15 +445,10 @@ function onMessage(msg: ServerMsg): void {
     }
     case 'match_end': {
       g.phase = 'waiting';
-      g.matchOver = true;
+      g.teamScores = msg.teamScores;
       roundClock.set(0, true, now);
-      const mine = myTeam();
-      const label = msg.winner === null ? 'Match over · tie' : msg.winner === mine ? 'Match over · your team wins' : 'Match over';
-      overlay({
-        title: label, big: msg.winner ? TEAM_NAME[msg.winner] : 'Draw',
-        color: msg.winner ? TEAM_COLOR[msg.winner] : undefined,
-        note: `${msg.teamScores.a} : ${msg.teamScores.b} · back in the lobby: press Ready for the next match`,
-      });
+      showResult(msg.winner, msg.teamScores);
+      lobbyOverlay();
       renderGuesses('Waiting for the next match', null);
       renderScore();
       break;
@@ -488,10 +517,7 @@ function setupTools(): void {
     const t = $('switch-team').dataset.team;
     if (t === 'a' || t === 'b') lobbySend(client.switchTeam(t));
   });
-  $('start').addEventListener('click', () => {
-    g.matchOver = false;
-    lobbySend(client.startMatch());
-  });
+  $('start').addEventListener('click', () => lobbySend(client.startMatch()));
   $<HTMLFormElement>('chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = $<HTMLInputElement>('chat-input');

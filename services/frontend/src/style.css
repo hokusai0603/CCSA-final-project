@@ -127,6 +127,41 @@ canvas.locked { cursor: not-allowed; }
 .overlay .big { display: block; font-size: 44px; margin: 6px 0; }
 .overlay .note { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 
+/* The result screen after match_end (RESULT_MS), then the lobby. */
+.result {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(14 14 16 / 0.85);
+}
+.result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(460px, 100%);
+  padding: 32px 36px 24px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  border-radius: 20px;
+  animation: result-in 0.35s ease-out;
+}
+@keyframes result-in { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { .result-card { animation: none; } }
+.result-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); }
+.result-big { font-size: 48px; font-weight: 800; line-height: 1.1; }
+.result-score { display: flex; align-items: baseline; gap: 16px; font-size: 13px; }
+.result-score > span { display: flex; align-items: baseline; gap: 10px; }
+.result-score b { font-size: 40px; font-variant-numeric: tabular-nums; }
+.result-dots { gap: 8px; margin: 0; }
+.result-dots span { width: 14px; height: 14px; }
+.result-bar { width: 100%; margin: 4px 0 0; }
+.result-bar > div { transition: width 0.2s linear; }
+
 .tools.off { opacity: 0.35; pointer-events: none; }
 .watching { text-align: center; color: #b4b4bb; font-size: 14px; }
 .center { text-align: center; }

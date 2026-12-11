@@ -7,7 +7,7 @@ import { BACKOFF, backoffDelay } from '../src/backoff.ts';
 import { Board } from '../src/board.ts';
 import { Countdown, formatClock } from '../src/countdown.ts';
 import { CidSource, Outbox } from '../src/outbox.ts';
-import { aiCountdown, lobby, roundVerdict } from '../src/lobby.ts';
+import { RESULT_MS, aiCountdown, lobby, matchResult, resultCountdown, roundVerdict } from '../src/lobby.ts';
 import { MAX_POINTS, PROTO, isCorrect, parseServerMessage, type PlayerInfo, type StrokeRecord } from '../src/protocol.ts';
 import { CHUNK_MS, StrokeBuilder, normalize } from '../src/strokeBuilder.ts';
 import { fetchVersion, parseVersion } from '../src/version.ts';
@@ -232,5 +232,23 @@ describe('release version (demo 4)', () => {
     assert.equal(await fetchVersion(html), null);
     const down = (async () => { throw new TypeError('network'); }) as typeof fetch;
     assert.equal(await fetchVersion(down), null);
+  });
+});
+
+describe('result screen (match_end)', () => {
+  test('says who won, from the own team\'s point of view', () => {
+    assert.deepEqual(matchResult('a', 'a'), { title: 'Your team wins the match!', big: 'Team A wins' });
+    assert.deepEqual(matchResult('b', 'a'), { title: 'Match over · good game', big: 'Team B wins' });
+    assert.deepEqual(matchResult('b', null), { title: 'Match over', big: 'Team B wins' });
+    assert.equal(matchResult(null, 'a').big, "It's a tie");
+    assert.equal(matchResult(null, null).big, "It's a tie");
+  });
+  test('counts down whole seconds to the lobby, never 0 while it shows', () => {
+    assert.equal(RESULT_MS, 5_000);
+    assert.equal(resultCountdown(RESULT_MS), 'back to the lobby in 5 s');
+    assert.equal(resultCountdown(4_001), 'back to the lobby in 5 s');
+    assert.equal(resultCountdown(4_000), 'back to the lobby in 4 s');
+    assert.equal(resultCountdown(1), 'back to the lobby in 1 s');
+    assert.equal(resultCountdown(-50), 'back to the lobby in 1 s');
   });
 });

@@ -32,6 +32,21 @@
 
     <div id="ai-banner" class="banner" hidden>AI is busy — timer paused</div>
 
+    <div id="result" class="result" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+      <div class="result-card">
+        <div id="result-title" class="mono result-title"></div>
+        <div id="result-big" class="result-big"></div>
+        <div class="result-score" aria-label="Final score">
+          <span class="team-a"><span class="mono">Team A</span><b id="result-a">0</b></span>
+          <span class="muted">:</span>
+          <span class="team-b"><b id="result-b">0</b><span class="mono">Team B</span></span>
+        </div>
+        <div id="result-dots" class="dots result-dots" aria-label="Rounds"></div>
+        <div class="bar result-bar"><div id="result-bar"></div></div>
+        <div id="result-countdown" class="mono muted small"></div>
+      </div>
+    </div>
+
     <main class="layout">
       <section class="stage">
         <div class="word-row">
