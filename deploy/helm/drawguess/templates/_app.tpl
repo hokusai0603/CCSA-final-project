@@ -138,12 +138,17 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 3
+          {{- /* A component may override app.preStopSleepSeconds; 0 renders no preStop. */}}
+          {{- $preStop := $ctx.Values.app.preStopSleepSeconds }}
+          {{- if hasKey $c "preStopSleepSeconds" }}{{ $preStop = $c.preStopSleepSeconds }}{{ end }}
+          {{- if gt (int $preStop) 0 }}
           lifecycle:
             preStop:
               # Keep serving while Traefik drops this pod from its endpoints (a few seconds);
               # only then does SIGTERM arrive. Without it, new WebSocket upgrades still reached
               # a stopping pod during rolling updates and got 503 (seen on k3d).
-              sleep: {seconds: {{ $ctx.Values.app.preStopSleepSeconds }}}
+              sleep: {seconds: {{ $preStop }}}
+          {{- end }}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}
       volumes:

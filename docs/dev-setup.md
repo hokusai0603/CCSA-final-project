@@ -53,3 +53,5 @@ A Windows browser reaches the cluster at `http://localhost:8080` and `make compo
 ## One machine for official numbers
 
 Develop anywhere, but record every number in `docs/goals.md` on **one** machine (the Linux lab host) and run the demo there. Different CPUs and background load change p99 latencies and HPA timing (`docs/host-environment.md` R4).
+
+The measurement machine (agreed in PR #6, 2026-12-11) is the lab host with an Intel i7-9700K (8 CPUs), 62.6 GiB RAM, Ubuntu 22.04 and cgroup v2. Every demo result records these in its `host` field (`results/demos/README.md`); a result whose `host` differs is a rehearsal, whatever its `official` says.

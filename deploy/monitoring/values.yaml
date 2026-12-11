@@ -22,8 +22,8 @@ defaultRules:
 prometheus:
   prometheusSpec:
     # D7: worst-case alert delay = circuit breaker 5 s + scrape + evaluation + `for: 30s`.
-    # Our ServiceMonitors scrape every 10 s (app chart); rules are evaluated every 10 s,
-    # so the worst case is 5 + 10 + 10 + 30 = 55 s, below demo 9's 60 s.
+    # Our ServiceMonitors scrape every 10 s, game-server (the AI circuit) every 5 s (app chart);
+    # rules are evaluated every 10 s, so the worst case is 5 + 5 + 10 + 30 = 50 s, below demo 9's 60 s.
     scrapeInterval: 15s
     evaluationInterval: 10s
     retention: 2d

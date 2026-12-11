@@ -4,9 +4,9 @@
 #   - Makefile contract: every script a target calls exists and is executable
 #   - Node projects (node_projects in scripts/projects.sh): `npm run lint`
 #   - Python projects (python_projects in scripts/projects.sh, uv): `uv run ruff check .`
-#   - Helm chart (deploy/helm/drawguess): `helm lint` + `helm template` per values file, and
-#     the app images (defaults = the real images) and env with stub vs real images (stub
-#     knobs only on the stub, I4 variables always)
+#   - Helm chart (deploy/helm/drawguess): `helm lint` + `helm template` per values file (no
+#     test-only FAULT_CRASH_ROOM), and the app images (defaults = the real images) and env
+#     with stub vs real images (stub knobs only on the stub, I4 variables always)
 #   - Compose (docker-compose.yml): valid, only the gateway published on 127.0.0.1, app
 #     containers uid 1000 and read-only
 #   - Grafana dashboards: valid JSON
@@ -60,10 +60,15 @@ if [[ -f $chart/Chart.yaml ]]; then
   hc lint "$chart" --set image.tag=lint
   for v in "${values[@]}"; do
     hc lint "$chart" -f "$v" --set image.tag=lint
-    hc template drawguess "$chart" -f "$v" --set image.tag=lint \
+    rendered=$(hc template drawguess "$chart" -f "$v" --set image.tag=lint \
       --api-versions monitoring.coreos.com/v1/ServiceMonitor \
-      --api-versions monitoring.coreos.com/v1/PrometheusRule >/dev/null
-    ok "helm lint + template with $v"
+      --api-versions monitoring.coreos.com/v1/PrometheusRule)
+    # P2-5b: FAULT_CRASH_ROOM makes a worker exit on purpose (contracts/services.md). It is set
+    # with --set for one test, never in values.yaml or a values-*.yaml.
+    if grep -q 'FAULT_CRASH_ROOM' <<<"$rendered"; then
+      die "chart: FAULT_CRASH_ROOM renders with $v; it is test-only (--set for one run, never in a values file)"
+    fi
+    ok "helm lint + template with $v (no test-only FAULT_CRASH_ROOM)"
   done
   # The defaults run the real images (IC2); switching a component to the stub (one line,
   # docs/team-plan.md) must add the stub's knobs, and both must give each service the

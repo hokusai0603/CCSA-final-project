@@ -156,7 +156,7 @@ Every service image must work inside the chart **unchanged**:
 | `GET /healthz` | 200 while the process lives. Never checks dependencies. |
 | `GET /readyz` | 200 only when dependencies are reachable (game-server: Redis + PostgreSQL; worker: Redis + model loaded; frontend: always). |
 | `GET /metrics` | Prometheus text format (game-server, worker; not the frontend). |
-| Shutdown | SIGTERM arrives **after** a 5 s `preStop` sleep; finish within 25 s. game-server: send `reconnect` to every client and stop accepting; worker: finish or release the current entry. |
+| Shutdown | SIGTERM arrives **after** a 5 s `preStop` sleep (ai-inference: none since 2026-12-11, D7); finish within 25 s. game-server: send `reconnect` to every client and stop accepting; worker: finish or release the current entry. |
 | Logs | One JSON object per line on stdout: `ts`, `level`, `msg`, `pod` (= `POD_NAME`), `component`, `version`, plus `room` where relevant. |
 | CPU work | Never block the main event loop (probes fail under load, P0-5). The worker sets ONNX Runtime `intra_op_num_threads=1` (D12). |
 

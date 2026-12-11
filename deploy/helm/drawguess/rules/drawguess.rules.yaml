@@ -3,8 +3,8 @@
 # the namespace placeholder replaced by the release namespace, and `make lint` unit-tests it with
 # promtool (deploy/monitoring/rules-tests/). Edit here only.
 #
-# Latency budget for demo 9 (< 60 s, D7): circuit breaker 5 s + scrape 10 s + rule
-# evaluation 10 s + `for: 30s` = 55 s worst case.
+# Latency budget for demo 9 (< 60 s, D7): circuit breaker 5 s + game-server scrape 5 s + rule
+# evaluation 10 s + `for: 30s` = 50 s worst case.
 groups:
   - name: drawguess.alerts
     rules:

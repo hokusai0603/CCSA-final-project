@@ -21,8 +21,9 @@ spec:
   endpoints:
     - port: http
       path: /metrics
-      # D7: 10 s keeps the worst-case alert delay at 55 s (deploy/monitoring/values.yaml).
-      interval: {{ $.Values.monitoring.serviceMonitor.interval }}
+      # D7: 5 s for game-server (the AI circuit) keeps the worst-case AIUnavailable delay at
+      # 50 s; 10 s for the rest (values.yaml monitoring.serviceMonitor, deploy/monitoring/values.yaml).
+      interval: {{ index ($.Values.monitoring.serviceMonitor.intervals | default dict) $name | default $.Values.monitoring.serviceMonitor.interval }}
       relabelings:
         # Keep the pod name and the environment's namespace on every series.
         - sourceLabels: [__meta_kubernetes_pod_name]

@@ -19,7 +19,7 @@ make build deploy ENV=prod    # namespace drawguess-prod, http://prod.localhost:
 | Env | ConfigMap `drawguess-config` + `PORT`, `VERSION` (= image tag), `POD_NAME`, `COMPONENT`; `REDIS_URL` (game-server, ai-inference); libpq `PG*` incl. `PGPASSWORD` from the Secret (game-server) | names to be fixed in `contracts/services.md` |
 | Security | uid/gid 1000, `runAsNonRoot`, read-only root filesystem (`/tmp` emptyDir), all capabilities dropped, no service-account token | AGENTS.md rules 6, 8 |
 | Probes | startup + liveness `/healthz` (liveness 10 s period, 2 s timeout, 3 failures), readiness `/readyz` | load alone must not restart a pod (P0-5 lesson) |
-| Rollout | `maxUnavailable: 0`, `maxSurge: 1`, `preStop` sleep 5 s, grace 30 s | 0 failures in a rolling update under load |
+| Rollout | `maxUnavailable: 0`, `maxSurge: 1`, `preStop` sleep 5 s (none for ai-inference, D7), grace 30 s | 0 failures in a rolling update under load |
 | Spread | zone, `maxSkew: 1`, `DoNotSchedule`, `nodeTaintsPolicy: Honor`, `matchLabelKeys: [pod-template-hash]` | D1; without `matchLabelKeys` a rollout left 2 of 3 game-servers on one node |
 | Node failure | tolerate `not-ready` / `unreachable` for `app.nodeFailureTolerationSeconds` (15) | D9: replacements in ~60 s instead of ~340 s |
 | Autoscaling | game-server HPA 3–8 on CPU 60 %, scale-in window 60 s (dev) / 300 s (prod); no `replicas` in its manifest: the HPA owns the count, so `helm upgrade` / `helm rollback` keep it | P2-6a, ADR-011; a fresh install starts it at 1 pod until the HPA's first pass (`make deploy` waits for `minReplicas` Ready) |

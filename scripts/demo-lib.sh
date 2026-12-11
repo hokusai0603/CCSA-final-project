@@ -101,6 +101,32 @@ demo_begin() {
 }
 # _clocks: the wall clock and the monotonic clock, read together ("<wall s> <monotonic s>").
 _clocks() { python3 -c 'import time; print(time.time(), time.monotonic())'; }
+# _host_json: which kind of machine ran the demo, as JSON. Every number in docs/goals.md comes
+# from one measurement machine (docs/team-plan.md), and results must show which they came from.
+# Hardware and OS only: never the hostname, user or an address (the results are public).
+_host_json() {
+  python3 - <<'EOF'
+import json, os, platform
+def first(path, prefix):
+    try:
+        with open(path) as f:
+            for line in f:
+                if line.startswith(prefix):
+                    return line.split(":" if ":" in line else "=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return None
+mem_kb = first("/proc/meminfo", "MemTotal:")
+print(json.dumps({
+    "cpuModel": first("/proc/cpuinfo", "model name"),
+    "cpus": os.cpu_count(),
+    "memGiB": round(int(mem_kb.split()[0]) / 1048576, 1) if mem_kb else None,
+    "os": first("/etc/os-release", "PRETTY_NAME="),
+    "kernel": platform.release(),
+    "cgroup": "v2" if os.path.exists("/sys/fs/cgroup/cgroup.controllers") else "v1",
+}))
+EOF
+}
 # demo_dirty: why this run is not from a clean commit ("" when it is).
 demo_dirty() {
   local files images why=()
@@ -157,6 +183,7 @@ result = {
     "official": "$DEMO_OFFICIAL" == "true", "preflight": "$DEMO_PREFLIGHT", "dirty": "$DEMO_DIRTY",
     "clockDriftMs": $DEMO_CLOCK_DRIFT_MS,
     "namespace": "$DEMO_NS", "commit": "$(git_sha)", "image": "$DEMO_IMAGE",
+    "host": json.loads(r'''$(_host_json)'''),
     "hostLoad": {"start": float("$DEMO_LOAD_START"), "end": float("$load_end")},
     "durationS": round(float("$(elapsed "$DEMO_T0")"), 1),
     "metrics": {k: {"value": num(v), "unit": u} for k, v, u in rows("metrics.tsv")},

@@ -33,6 +33,7 @@ app:
   nodeFailureTolerationSeconds: 15
   terminationGracePeriodSeconds: 30
   # Wait before SIGTERM so the endpoint is removed first (included in the grace period).
+  # A component can override it with its own preStopSleepSeconds (0: no preStop).
   preStopSleepSeconds: 5
   # The stub and the real images run as this numeric non-root user.
   runAsUser: 1000
@@ -124,6 +125,11 @@ aiInference:
   # nothing; its D1 guard uses the profile's minimum).
   pdb:
     minAvailable: 1
+  # D7: no preStop sleep. A queue worker gets no traffic through its Service, so there is no
+  # endpoint to drain; the sleep only kept it heartbeating for 5 s after a scale-down, which
+  # delayed the AI circuit and AIUnavailable (demo 9) by those 5 s. On SIGTERM it finishes the
+  # entry in hand; one it cannot finish is taken over by another worker (XAUTOCLAIM, 3 s).
+  preStopSleepSeconds: 0
   port: 8080
   env:
     COMPONENT: ai-inference
@@ -142,6 +148,11 @@ monitoring:
   serviceMonitor:
     enabled: true
     interval: 10s
+    # Per component, over `interval`. D7: game-server exports the AI circuit
+    # (drawguess_ai_circuit_open) that AIUnavailable reads, so it is scraped every 5 s: the
+    # worst-case alert delay is circuit 5 + scrape 5 + evaluation 10 + `for: 30s` = 50 s.
+    intervals:
+      game-server: 5s
   # P3-2: PrometheusRule with the alerts from rules/drawguess.rules.yaml.
   rules:
     enabled: true

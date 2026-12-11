@@ -12,7 +12,7 @@ Run `make preflight` before `make cluster-up`, and `make preflight-measure` befo
 | R4 | Other heavy workloads | Medium (long unattended jobs are easy to forget) | Latency/HPA numbers not reproducible | `preflight-measure` FAIL | P3-4 |
 | R5 | Shared host, public ingress port | Low–medium | Cluster removed by another user's cleanup; Grafana exposed | `preflight` WARN | P0-2, P3-1, AGENTS.md rule 12 |
 | R6 | Host-level Kubernetes | Low | Commands hit the host's cluster instead of ours | `lib.sh` guard, `preflight` | P0-1 (`lib.sh`), P0-2 |
-| R7 | Host disk filled by others | Happened (2026-12-01) | Every node under DiskPressure: all pods evicted, nothing schedules | `preflight` FAIL | P3-4 (absolute kubelet eviction thresholds in `deploy/k3d/cluster.yaml`) |
+| R7 | Host disk filled by others | Happened (2026-12-01) | Every node under DiskPressure: all pods evicted, nothing schedules | `preflight` FAIL | P3-4 (absolute kubelet eviction thresholds, image GC by percentage off, in `deploy/k3d/cluster.yaml`) |
 | R8 | Host on cgroup v1 | Happened (2026-12-10, Ubuntu 20.04 host) | `make cluster-up` waits 5 min and rolls back: no node ever registers | `preflight` FAIL without the fix | P2-5b (`--kubelet-arg=fail-cgroupv1=false` in `deploy/k3d/cluster.yaml`) |
 
 ## R1 — inotify instance limit
@@ -81,10 +81,11 @@ Images from Docker Verified Publishers / sponsored open-source projects (e.g. `r
 **Observed.** On 2026-12-01 the host dropped to 29 GB free (6 %). All four nodes went to `DiskPressure` at the same minute and stayed there; every app pod was evicted or `Pending` for three days. Nothing in the cluster looked broken except the pod list, and `preflight` passed (it only checked for 20 GB free).
 
 **Mitigation.**
-- `deploy/k3d/cluster.yaml` sets absolute thresholds on every kubelet: evict below **10 GiB** free (`nodefs`/`imagefs`), keep the memory and inode defaults, and start image garbage collection only above 95 % used, so a nearly full shared disk does not delete images preloaded for the demo. Applies to clusters created after the change (`make cluster-down cluster-up`).
+- `deploy/k3d/cluster.yaml` sets absolute thresholds on every kubelet: evict below **10 GiB** free (`nodefs`/`imagefs`), keep the memory and inode defaults, and turn image garbage collection by percentage off (`image-gc-high-threshold=100`), so a nearly full shared disk does not delete images preloaded for the demo. Below 10 GiB free the kubelet's eviction manager still deletes unused images first, before it evicts pods. Applies to clusters created after the change (`make cluster-down cluster-up`).
 - `preflight`: FAIL below 15 GB free (the threshold plus a margin), WARN below 30 GB (not enough for `make preload` on top), and FAIL while any node reports `DiskPressure`.
 - Free space is the host owners' call; this project never deletes data outside its own containers and volumes (rule 12).
 - Open (2026-12-10): image garbage collection is still a percentage (`image-gc-high-threshold=95`). On a 938 GB disk at 97 % used every kubelet deletes the images no pod uses, so a pod moved to a node it never ran on cannot start (`ImagePullBackOff`: local `drawguess/*` images cannot be pulled). Seen during a `helm upgrade` of ai-inference; `k3d image import -c drawguess <image>` fixes it. Until the threshold is reconsidered, re-import before demos that move pods (7, 10) or keep the disk below 95 %.
+  - Fixed (C, 2026-12-11): `image-gc-high-threshold=100` (above). A recreated cluster keeps every image until the disk is within 10 GiB of full; the demo scripts' `k3d image import` before AI scale-ups stays as a second line of defence.
 
 ## R8 — host on cgroup v1
 

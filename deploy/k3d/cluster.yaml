@@ -41,15 +41,17 @@ options:
     # default eviction thresholds are percentages (10 % nodefs, 15 % imagefs: 47-70 GB on
     # the lab host's shared 468 GB disk), so other people's data put every node under
     # DiskPressure and evicted all pods. Absolute thresholds keep the protection without
-    # depending on the disk size; image GC starts only above 95 % so it does not delete
-    # preloaded images (P3-4) at the host's usual fill level. scripts/preflight.sh checks
-    # the same 10 GiB (DISK_EVICT_GB); keep both in sync.
+    # depending on the disk size. Image GC by percentage is off (high threshold 100, the
+    # kubelet's documented "disable"): at 95 % it deleted every unused image on a 97 % full
+    # host, and a pod moved to another node then could not pull its local image. Below
+    # 10 GiB free the eviction manager still deletes unused images before evicting pods.
+    # scripts/preflight.sh checks the same 10 GiB (DISK_EVICT_GB); keep both in sync.
     extraArgs:
       - arg: --kubelet-arg=eviction-hard=memory.available<100Mi,nodefs.available<10Gi,imagefs.available<10Gi,nodefs.inodesFree<5%,imagefs.inodesFree<5%
         nodeFilters:
           - server:*
           - agent:*
-      - arg: --kubelet-arg=image-gc-high-threshold=95
+      - arg: --kubelet-arg=image-gc-high-threshold=100
         nodeFilters:
           - server:*
           - agent:*

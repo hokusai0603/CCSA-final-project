@@ -12,7 +12,7 @@ Source: `docs/phase-0.5-design.md` §5–§6 and `AGENTS.md` §5. Every service 
 | `GET /healthz` | 200 while the process lives. Never checks dependencies. |
 | `GET /readyz` | 200 only when dependencies are reachable (table below). game-server and ai-inference also stop being ready once SIGTERM arrives (as `services/stub` does: 503); the frontend is always ready. |
 | `GET /metrics` | Prometheus text format (game-server, ai-inference; not the frontend). Names and types in `metrics.json`. Histograms use `metrics.json` `histogramBuckets`. No labels beyond what Prometheus adds; never `room`. |
-| Shutdown | The chart's `preStop` sleeps 5 s, then SIGTERM; finish within 25 s (`terminationGracePeriodSeconds` 30). |
+| Shutdown | The chart's `preStop` sleeps 5 s, then SIGTERM; finish within 25 s (`terminationGracePeriodSeconds` 30). ai-inference has no `preStop` (no endpoint to drain; D7): SIGTERM comes at once, finish within 30 s. |
 | Logs | One JSON object per line on stdout (`services.schema.json#/$defs/logLine`): `ts` (ISO 8601), `level` (`debug` `info` `warn` `error`), `msg`, `pod` (= `POD_NAME`), `component` (= `COMPONENT`), `version` (= `VERSION`), plus `room` where relevant. |
 | CPU work | Never block the main event loop: probes would fail under load (P0-5). |
 | Config | Only from the environment below; never hard-coded hosts or ports. Local runs use Redis on `127.0.0.1:16379` and PostgreSQL on `127.0.0.1:15432` (`make dev-deps`, R3). |

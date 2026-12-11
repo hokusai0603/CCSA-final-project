@@ -15,7 +15,7 @@ make grafana      # http://localhost:3001, prints the login; Ctrl-C to stop
 
 Settings and why:
 
-- **Intervals (D7)**: global scrape 15 s; the app's ServiceMonitors scrape every 10 s (`monitoring.serviceMonitor.interval` in the app chart); rules are evaluated every 10 s. The worst-case delay of a `for: 30s` alert is 5 (circuit breaker) + 10 + 10 + 30 = 55 s.
+- **Intervals (D7)**: global scrape 15 s; the app's ServiceMonitors scrape every 10 s (`monitoring.serviceMonitor.interval` in the app chart), game-server every 5 s (`intervals`: it exports the AI circuit); rules are evaluated every 10 s. The worst-case delay of `AIUnavailable` (`for: 30s`) is 5 (circuit breaker) + 5 + 10 + 30 = 50 s. ai-inference has no `preStop` sleep, so its heartbeats stop at the scale-down (with the sleep they went on for 5 s, outside this budget).
 - **k3s**: scheduler, controller-manager, etcd and kube-proxy metrics are not exposed by k3s, so their ServiceMonitors and default rules are off (otherwise they raise permanent `…Down` alerts).
 - **Grafana (R5)**: admin login from Secret `grafana-admin` (random password, created once by `scripts/monitoring.sh`), no Ingress, reached only through `make grafana` on 127.0.0.1.
 - **node-exporter**: the `hwmon` and `thermal_zone` collectors are disabled. On the lab host they took ~25 s per scrape, so every scrape timed out and `TargetDown` fired.
