@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # Framework for scripts/demo-<n>.sh (P3-4). Source it, then:
-#   demo_begin <n> "<title>" [--fresh] preflight (R4), context, result file setup; --fresh (demo 1)
+#   demo_begin <n> "<title>" [--fresh] waits for the autoscalers to be at rest (demo_settle),
+#                                     preflight (R4), context, result file setup; --fresh (demo 1)
 #                                     expects DrawGuess NOT to be deployed yet
 #   demo_metric <key> <value> [unit]  record a measured number
 #   demo_check <name> <true|false> "<detail>"
@@ -73,6 +74,7 @@ demo_begin() {
   k3d cluster get "$CLUSTER_NAME" >/dev/null 2>&1 || die "cluster $CLUSTER_NAME is not running: make cluster-up"
   if [[ ${3:-} != --fresh ]]; then
     kc -n "$DEMO_NS" get deploy drawguess-game-server >/dev/null 2>&1 || die "DrawGuess is not deployed in $DEMO_NS: make build deploy ENV=$DEMO_ENV"
+    demo_settle
   fi
 
   DEMO_OFFICIAL=true
@@ -96,8 +98,50 @@ demo_begin() {
     DEMO_OFFICIAL=false
     warn "UNOFFICIAL run: $DEMO_DIRTY"
   fi
+  if [[ -n ${DEMO_UNSETTLED:-} ]]; then
+    DEMO_OFFICIAL=false
+    warn "UNOFFICIAL run: $DEMO_UNSETTLED"
+  fi
   DEMO_LOAD_START=$(cut -d' ' -f1 /proc/loadavg)
   demo_image
+}
+# demo_settle: before a demo, wait until the autoscalers are at rest: the game-server HPA and
+# KEDA's HPA for ai-inference each at their minimum, wanting no other count, last scaled 60 s ago
+# or more. At most DEMO_SETTLE_S (300) s; still busy then: an official run stops, a rehearsal
+# (DEMO_UNOFFICIAL=1) goes on, marked unofficial. Without it demos run back to back start while
+# the HPA still scales in after the previous one, and each removed game-server tells its players
+# to reconnect mid-demo (2026-12-11: demo 9 right after demo 3, game-server 7 -> 5 during the AI
+# outage, 10 probe reconnects counted against the outage). Same rule as demo 8's hpa_at_rest.
+demo_settle() {
+  local t0 name h cur min want last age busy
+  t0=$(now)
+  while :; do
+    busy=()
+    for name in drawguess-game-server keda-hpa-drawguess-ai-inference; do
+      h=$(kc -n "$DEMO_NS" get hpa "$name" --ignore-not-found -o jsonpath='{.status.currentReplicas}|{.spec.minReplicas}|{.status.desiredReplicas}|{.status.lastScaleTime}') || h="?|?|?|"
+      [[ -n $h ]] || continue # no such HPA (autoscaling off, no KEDA)
+      IFS='|' read -r cur min want last <<< "$h"
+      age=999999
+      [[ -n $last ]] && age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+      # KEDA's idle profile scales to 0 itself (its HPA keeps min 1): nothing to wait for.
+      [[ $name == keda-* && ${cur:-0} == 0 ]] && continue
+      if [[ $cur != "${min:-1}" || $want != "${min:-1}" ]] || ((age < 60)); then
+        busy+=("$name ${cur}/${want} (min ${min:-1}, last scale ${age} s ago)")
+      fi
+    done
+    if ((${#busy[@]} == 0)); then
+      demo_metric settle_wait_s "$(elapsed "$t0")" s
+      return 0
+    fi
+    if awk -v e="$(elapsed "$t0")" -v l="${DEMO_SETTLE_S:-300}" 'BEGIN { exit !(e > l) }'; then
+      local IFS=';'
+      [[ ${DEMO_UNOFFICIAL:-0} == 1 ]] || die "autoscalers not at rest after ${DEMO_SETTLE_S:-300} s (${busy[*]}): the demo would start mid-scale; wait, or rehearse with DEMO_UNOFFICIAL=1"
+      DEMO_UNSETTLED="autoscalers not at rest: ${busy[*]}"
+      return 0
+    fi
+    info "waiting for the autoscalers to settle: ${busy[*]}"
+    sleep 10
+  done
 }
 # _clocks: the wall clock and the monotonic clock, read together ("<wall s> <monotonic s>").
 _clocks() { python3 -c 'import time; print(time.time(), time.monotonic())'; }

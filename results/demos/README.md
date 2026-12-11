@@ -7,6 +7,7 @@ One JSON file per run of `make demo-<n>`, in `demo-<n>/<UTC time>-official.json`
 - `commit`, `image`, `namespace`, `hostLoad` (1-minute load average at start and end), `durationS`.
 - `host`: the kind of machine that ran it (`cpuModel`, `cpus`, `memGiB`, `os`, `kernel`, `cgroup`), so a result shows whether it came from the measurement machine. Hardware and OS only: no hostname, user or address. Results written before 2026-12-11 do not have it.
 - `metrics`: the measured numbers (value + unit).
+- Every demo but demo 1 starts with the autoscalers at rest (game-server HPA and KEDA's ai-inference HPA at their minimum, last scaled ≥ 60 s ago; `settle_wait_s` is how long it waited, since 2026-12-11). Otherwise demos run back to back start while the previous one's scale-in is still under way, and its `reconnect`s land in the next demo.
 - `checks`: each success criterion from `docs/demo-scenarios.md`, with pass/fail and detail.
 
 Only official runs on the measurement machine count for `docs/goals.md` (median of ≥ 3 runs, P3-5).
