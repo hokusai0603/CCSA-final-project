@@ -371,7 +371,7 @@ Every service project follows the lint/test convention in `AGENTS.md` §6 (npm `
     - Client round trip p50 4 / p95 14 / p99 22 ms. k6 used 37 % of one CPU, 103 MB.
   - Human note: re-run at IC2 against the real game-server (it fans each stroke out to the whole room, so it is heavier than the stub). The stub numbers prove the pipeline, not the capacity.
 
-- [ ] **P3-4 Demo scripts** · Owner: C (framework, demos 1, 5, 7, 10); A (demos 2, 4, 8); B (demos 3, 6, 9)
+- [x] **P3-4 Demo scripts** · Owner: C (framework, demos 1, 5, 7, 10); A (demos 2, 4, 8); B (demos 3, 6, 9)
   - B's demos done (2026-12-10): `demo-3.sh`, `demo-6.sh`, `demo-9.sh`, each passing 3 official runs (details in P2-5b, P2-6b and the progress notes below).
   - `scripts/demo-1.sh` … `demo-10.sh` + `make demo-<n>`; each prints the measured numbers. Write each script against the stub first; it must pass with the real services.
   - R4: each script starts with `scripts/preflight.sh --measure` (aborts if other VMs or heavy jobs are running) and prints host load average next to its result; numbers in `goals.md` are the median of ≥ 3 runs, all on the one measurement machine (`docs/team-plan.md`).
@@ -438,9 +438,13 @@ Every service project follows the lint/test convention in `AGENTS.md` §6 (npm `
 
 **IC3 — integration checkpoint:** all 10 demos pass on a fresh cluster on the measurement machine; recording numbers starts.
 
+  - Done (C, 2026-12-11): **all 10 demos, 3 official runs each, every check passed (30 of 30 runs)** on the measurement machine (`docs/dev-setup.md`), on a cluster created that day (`image-gc-high-threshold=100`, monitoring, KEDA, `make preload`), commit and images 24dead3; numbers in `goals.md`. Order per round: 1, 2, 4, 8, 3, 9, 6, 7, 10, 5 (about 31 min a round). Two fixes found on the way:
+    - `preflight --measure` failed on an idle host: the load average counted our own cluster (2.1–2.5 on 8 CPUs, host ~90 % idle). R4 now measures the CPU used outside the cluster (e2939ed, `docs/host-environment.md` R4).
+    - A first series (commit e2939ed) ran the demos back to back and was stopped after demo 6 of round 1: demo 9 started 20 s after demo 3 while the game-server HPA was about to scale in (7 → 5 during the AI outage), so 10 probe players got `reconnect` (all back in 506 ms) and "no player disconnected by the AI outage" failed for a reason that was not the outage. Its other 6 runs passed. `demo_begin` now waits until the autoscalers are at rest (`demo_settle`, 24dead3); waits of 0–132 s in the second series. The first series' results stay in `results/demos/` (commit e2939ed); `goals.md` uses only the second.
 - [ ] **P3-5 Results & runbook** · Owner: all (each fills the rows of their demos)
   - Fill the results table in `goals.md`; complete `runbook.md`.
   - Acceptance: every row in the results table has a number and evidence.
+  - C (2026-12-11): every row filled from the official series on the measurement machine (P3-4), B's rows included (agreed in PR #6: B's pre-runs on another host kept as rehearsals); a row added for demo 1 (G1's one-command deploy had none). Left: `runbook.md`.
   - B's rows filled (2026-12-10): G2 "all AI pods down" (new row: the G2 target had none; demo 3), G4 "AI cold start" (demo 6), G5 "alert latency" (demo 9, AIUnavailable). Each from 3 official runs on the lab host, all checks passed in every run. Images a9321c3 for 8 of the 9 runs (demo 3's first at 56a19cd before KEDA, demo 9's first at 2ebc34a); the commits recorded after a9321c3 changed only docs and results, not the services or the chart.
 
 ## Stretch goals

@@ -1,0 +1,153 @@
+{
+  "demo": 7,
+  "title": "Node maintenance: drain an agent node",
+  "startedAt": "20261211T101555Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 2.88,
+    "end": 2.78
+  },
+  "durationS": 73.4,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 40.7,
+      "unit": "s"
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "server-reconnect:10",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 476,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 476,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 493,
+      "unit": "ms"
+    },
+    "drain_seconds": {
+      "value": 7.1,
+      "unit": "s"
+    },
+    "pdb_refusals": {
+      "value": 0,
+      "unit": ""
+    },
+    "min_ready_frontend": {
+      "value": 2,
+      "unit": ""
+    },
+    "min_ready_ai-inference": {
+      "value": 1,
+      "unit": ""
+    },
+    "min_ready_game-server": {
+      "value": 2,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 476 ms after detecting the failure"
+    },
+    {
+      "name": "drain completed",
+      "pass": true,
+      "detail": "node/k3d-drawguess-agent-0 drained"
+    },
+    {
+      "name": "drain < 120 s",
+      "pass": true,
+      "detail": "7.1 s"
+    },
+    {
+      "name": "frontend never below its PDB",
+      "pass": true,
+      "detail": "min 2 >= 1"
+    },
+    {
+      "name": "ai-inference never below its PDB",
+      "pass": true,
+      "detail": "min 1 >= 1"
+    },
+    {
+      "name": "game-server never below its PDB",
+      "pass": true,
+      "detail": "min 2 >= 2"
+    }
+  ]
+}

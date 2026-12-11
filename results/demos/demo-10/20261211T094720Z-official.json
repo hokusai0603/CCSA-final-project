@@ -1,0 +1,143 @@
+{
+  "demo": 10,
+  "title": "Node failure: stop an agent node",
+  "startedAt": "20261211T094720Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 3.67,
+    "end": 2.95
+  },
+  "durationS": 98.1,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 0.1,
+      "unit": "s"
+    },
+    "rebalanced_before": {
+      "value": "false",
+      "unit": ""
+    },
+    "coredns_on_stopped_node": {
+      "value": "true",
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 66,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 60,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 16,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 16,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "closed:10,silent:6",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 4662,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 4662,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 7710,
+      "unit": "ms"
+    },
+    "node_notready_seconds": {
+      "value": 49.4,
+      "unit": "s"
+    },
+    "replacements_ready_seconds": {
+      "value": 68.0,
+      "unit": "s"
+    },
+    "ai_circuit_max": {
+      "value": 0,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 4662 ms after detecting the failure"
+    },
+    {
+      "name": "all Deployments back at full strength",
+      "pass": true,
+      "detail": "68.0 s after the stop"
+    },
+    {
+      "name": "replacements Ready < 90 s",
+      "pass": true,
+      "detail": "68.0 s"
+    },
+    {
+      "name": "AI circuit never opened",
+      "pass": true,
+      "detail": "max over the run: 0"
+    }
+  ]
+}

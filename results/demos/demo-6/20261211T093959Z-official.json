@@ -1,0 +1,229 @@
+{
+  "demo": 6,
+  "title": "AI from zero: KEDA cold start",
+  "startedAt": "20261211T093959Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 2.46,
+    "end": 2.82
+  },
+  "durationS": 323.8,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 132.0,
+      "unit": "s"
+    },
+    "game_server_image": {
+      "value": "drawguess/game-server:24dead3",
+      "unit": ""
+    },
+    "ai_image": {
+      "value": "drawguess/ai-inference:24dead3",
+      "unit": ""
+    },
+    "a_image_on_all_nodes": {
+      "value": "true",
+      "unit": ""
+    },
+    "a_keda_scaled_s": {
+      "value": 3.5,
+      "unit": "s"
+    },
+    "a_pod_created_s": {
+      "value": 2.5,
+      "unit": "s"
+    },
+    "a_pod_scheduled_s": {
+      "value": 2.5,
+      "unit": "s"
+    },
+    "a_container_started_s": {
+      "value": 3.5,
+      "unit": "s"
+    },
+    "a_pod_ready_s": {
+      "value": 5.5,
+      "unit": "s"
+    },
+    "a_node": {
+      "value": "k3d-drawguess-agent-2",
+      "unit": ""
+    },
+    "a_ai_ready_s": {
+      "value": 6.5,
+      "unit": "s"
+    },
+    "a_timers_resumed_s": {
+      "value": 6.7,
+      "unit": "s"
+    },
+    "a_first_guess_s": {
+      "value": 10.3,
+      "unit": "s"
+    },
+    "a_replicas_after_warmup": {
+      "value": "2|2",
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 12,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 12,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 12,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 12,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "-",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "back_to_zero_s": {
+      "value": 117.3,
+      "unit": "s"
+    },
+    "b_image_on_all_nodes": {
+      "value": "true",
+      "unit": ""
+    },
+    "b_keda_scaled_s": {
+      "value": 4.2,
+      "unit": "s"
+    },
+    "b_pod_created_s": {
+      "value": 3.2,
+      "unit": "s"
+    },
+    "b_pod_scheduled_s": {
+      "value": 3.2,
+      "unit": "s"
+    },
+    "b_container_started_s": {
+      "value": 4.2,
+      "unit": "s"
+    },
+    "b_pod_ready_s": {
+      "value": 6.2,
+      "unit": "s"
+    },
+    "b_node": {
+      "value": "k3d-drawguess-agent-2",
+      "unit": ""
+    },
+    "b_ai_ready_s": {
+      "value": 7.1,
+      "unit": "s"
+    },
+    "b_queue_drained_s": {
+      "value": 7.1,
+      "unit": "s"
+    },
+    "real_play_wakes_by": {
+      "value": "canvases-trigger",
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 0 ms after detecting the failure"
+    },
+    {
+      "name": "A: the AI woke from 0 on room creation",
+      "pass": true,
+      "detail": "KEDA 3.5 s, Ready 6.5 s, timers resumed 6.7 s, first guess 10.3 s after the first canvas"
+    },
+    {
+      "name": "A: no image pull during the cold start (R7)",
+      "pass": true,
+      "detail": "0 image pull failure event(s)"
+    },
+    {
+      "name": "A: no player disconnected while the AI started",
+      "pass": true,
+      "detail": "0 affected probe client(s)"
+    },
+    {
+      "name": "B: the AI woke from 0 on one queued snapshot",
+      "pass": true,
+      "detail": "KEDA 4.2 s, Ready 7.1 s, drained 7.1 s after the XADD"
+    },
+    {
+      "name": "B: no image pull during the cold start (R7)",
+      "pass": true,
+      "detail": "0 new image pull failure event(s)"
+    }
+  ]
+}

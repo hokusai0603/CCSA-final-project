@@ -1,0 +1,115 @@
+{
+  "demo": 5,
+  "title": "Load test: 200 players, HPA scale-out and scale-in",
+  "startedAt": "20261211T094919Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 2.85,
+    "end": 5.48
+  },
+  "durationS": 284.9,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 0.1,
+      "unit": "s"
+    },
+    "players": {
+      "value": 200,
+      "unit": ""
+    },
+    "strokes_per_second": {
+      "value": 616,
+      "unit": "/s"
+    },
+    "ws_sessions": {
+      "value": 200,
+      "unit": ""
+    },
+    "hpa_min": {
+      "value": 3,
+      "unit": ""
+    },
+    "hpa_peak_replicas": {
+      "value": 8,
+      "unit": ""
+    },
+    "first_scale_out_seconds": {
+      "value": 56,
+      "unit": "s"
+    },
+    "fanout_p99_ms": {
+      "value": 79.6,
+      "unit": "ms"
+    },
+    "client_rtt_p99_ms": {
+      "value": 86,
+      "unit": "ms"
+    },
+    "scale_in_seconds": {
+      "value": 111.6,
+      "unit": "s"
+    },
+    "scale_down_window_seconds": {
+      "value": 60,
+      "unit": "s"
+    },
+    "k6_cpu_percent": {
+      "value": 55,
+      "unit": "% of one CPU"
+    },
+    "k6_server_errors": {
+      "value": 31,
+      "unit": ""
+    },
+    "k6_server_errors_by_code": {
+      "value": "not_drawing:31",
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "k6: no failed WebSocket connects",
+      "pass": true,
+      "detail": "0 failed of 200"
+    },
+    {
+      "name": "k6: no HTTP 429 (rate limit)",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "k6: players accepted (protocol, room size)",
+      "pass": true,
+      "detail": "0 refused, 31 server errors in all (not_drawing:31)"
+    },
+    {
+      "name": "HPA scaled out above its minimum",
+      "pass": true,
+      "detail": "peak 8 > min 3"
+    },
+    {
+      "name": "stroke fan-out p99 < 150 ms",
+      "pass": true,
+      "detail": "79.6 ms (server side)"
+    },
+    {
+      "name": "scaled back in to the minimum",
+      "pass": true,
+      "detail": "111.6 s after the load stopped"
+    }
+  ]
+}

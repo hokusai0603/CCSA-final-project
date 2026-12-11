@@ -1,0 +1,214 @@
+{
+  "demo": 2,
+  "title": "Kill the game-server pod serving a room",
+  "startedAt": "20261211T102527Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 3.09,
+    "end": 2.78
+  },
+  "durationS": 70.7,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 20.4,
+      "unit": "s"
+    },
+    "game_server_image": {
+      "value": "drawguess/game-server:24dead3",
+      "unit": ""
+    },
+    "ai_source": {
+      "value": "worker",
+      "unit": ""
+    },
+    "recovered_by": {
+      "value": "replacement",
+      "unit": ""
+    },
+    "replicas_before_after": {
+      "value": "3 -> 3",
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "server-reconnect:10",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 470,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 470,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 481,
+      "unit": "ms"
+    },
+    "replacement_ready_s": {
+      "value": 2.6,
+      "unit": "s"
+    },
+    "deployments_ready_s": {
+      "value": 6.3,
+      "unit": "s"
+    },
+    "drill_players": {
+      "value": 16,
+      "unit": ""
+    },
+    "drill_rounds_ended": {
+      "value": 4,
+      "unit": ""
+    },
+    "drill_strokes_confirmed": {
+      "value": 1392,
+      "unit": ""
+    },
+    "drill_outages": {
+      "value": 5,
+      "unit": ""
+    },
+    "drill_reconnect_to_state_max_ms": {
+      "value": 278,
+      "unit": "ms"
+    },
+    "drill_offline_drawn": {
+      "value": 5,
+      "unit": ""
+    },
+    "drill_offline_confirmed": {
+      "value": 5,
+      "unit": ""
+    },
+    "drill_dropped_while_away": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_resent_known": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_late_rounds": {
+      "value": "-",
+      "unit": ""
+    },
+    "drill_round_wall_short_max_ms": {
+      "value": 1,
+      "unit": "ms"
+    },
+    "ai_breaker_opened": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_players_reached": {
+      "value": 5,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 470 ms after detecting the failure"
+    },
+    {
+      "name": "replacement pod Ready < 30 s (or the HPA's lower count all Ready)",
+      "pass": true,
+      "detail": "2.6 s after the delete (replacement)"
+    },
+    {
+      "name": "game-server back to its wanted count, all Ready",
+      "pass": true,
+      "detail": "3 ready before; 3 of 3 after"
+    },
+    {
+      "name": "the kill reached players",
+      "pass": true,
+      "detail": "10 probe clients lived through an outage"
+    },
+    {
+      "name": "0 lost strokes (drill: duplicate / missing / lost)",
+      "pass": true,
+      "detail": "0 / 0 / 0 of 1392 confirmed; 0 dropped with their ended round"
+    },
+    {
+      "name": "drill client checks (round ends, recovery, errors, close codes)",
+      "pass": true,
+      "detail": "-"
+    },
+    {
+      "name": "drill players back to a state < 5 s",
+      "pass": true,
+      "detail": "max 278 ms from losing the connection"
+    }
+  ]
+}

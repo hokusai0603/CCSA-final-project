@@ -1,0 +1,263 @@
+{
+  "demo": 8,
+  "title": "Bad release + helm rollback",
+  "startedAt": "20261211T103042Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 2.67,
+    "end": 4.19
+  },
+  "durationS": 165.1,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 91.3,
+      "unit": "s"
+    },
+    "game_server_image": {
+      "value": "drawguess/game-server:24dead3",
+      "unit": ""
+    },
+    "good_revision": {
+      "value": 3,
+      "unit": ""
+    },
+    "ai_source": {
+      "value": "worker",
+      "unit": ""
+    },
+    "gs_replicas_at_bad_release": {
+      "value": 3,
+      "unit": ""
+    },
+    "gs_replicas_before_rollback": {
+      "value": 3,
+      "unit": ""
+    },
+    "gs_replicas_after_rollback": {
+      "value": 6,
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 66,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 36,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "-",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "stall_seconds": {
+      "value": 30,
+      "unit": "s"
+    },
+    "bad_pods_seen": {
+      "value": 1,
+      "unit": ""
+    },
+    "good_pods_ready_during_stall": {
+      "value": 3,
+      "unit": ""
+    },
+    "healthy_after_rollback_s": {
+      "value": 9.0,
+      "unit": "s"
+    },
+    "good_pod_samples_missing_from_endpoints": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outages_during_bad_release": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_outages_after_rollback": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_players": {
+      "value": 16,
+      "unit": ""
+    },
+    "drill_rounds_ended": {
+      "value": 4,
+      "unit": ""
+    },
+    "drill_strokes_confirmed": {
+      "value": 2094,
+      "unit": ""
+    },
+    "drill_outages": {
+      "value": 85,
+      "unit": ""
+    },
+    "drill_reconnect_to_state_max_ms": {
+      "value": 1071,
+      "unit": "ms"
+    },
+    "drill_offline_drawn": {
+      "value": 214,
+      "unit": ""
+    },
+    "drill_offline_confirmed": {
+      "value": 210,
+      "unit": ""
+    },
+    "drill_dropped_while_away": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_resent_known": {
+      "value": 37,
+      "unit": ""
+    },
+    "drill_late_rounds": {
+      "value": "-",
+      "unit": ""
+    },
+    "drill_round_wall_short_max_ms": {
+      "value": 0,
+      "unit": "ms"
+    },
+    "ai_breaker_opened": {
+      "value": 0,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 0 ms after detecting the failure"
+    },
+    {
+      "name": "the bad release was rolled out (a bad pod existed)",
+      "pass": true,
+      "detail": "1 bad pods"
+    },
+    {
+      "name": "bad pods ran (failing /readyz, not a failed pull)",
+      "pass": true,
+      "detail": "running in 26 pod samples"
+    },
+    {
+      "name": "bad pods never Ready",
+      "pass": true,
+      "detail": "0 of 27 samples"
+    },
+    {
+      "name": "bad pods never a ready endpoint (no traffic)",
+      "pass": true,
+      "detail": "0 bad pod samples in the endpoints; 0 samples with no good pod found there (should be 0)"
+    },
+    {
+      "name": "healthy < 60 s after helm rollback",
+      "pass": true,
+      "detail": "9.0 s"
+    },
+    {
+      "name": "no probe player saw an outage while the bad release was out",
+      "pass": true,
+      "detail": "0 outages in 30 s"
+    },
+    {
+      "name": "no probe player saw an outage after the rollback",
+      "pass": true,
+      "detail": "0 outages"
+    },
+    {
+      "name": "every probe player was served by the game-server",
+      "pass": true,
+      "detail": "server game"
+    },
+    {
+      "name": "0 lost strokes (drill: duplicate / missing / lost)",
+      "pass": true,
+      "detail": "0 / 0 / 0 of 2094 confirmed; 0 dropped with their ended round"
+    },
+    {
+      "name": "drill client checks (round ends, recovery, errors, close codes)",
+      "pass": true,
+      "detail": "-"
+    },
+    {
+      "name": "drill reconnects back to a state < 5 s",
+      "pass": true,
+      "detail": "max 1071 ms over 85 reconnects"
+    }
+  ]
+}

@@ -13,3 +13,5 @@ One JSON file per run of `make demo-<n>`, in `demo-<n>/<UTC time>-official.json`
 Only official runs on the measurement machine count for `docs/goals.md` (median of ≥ 3 runs, P3-5).
 
 The official runs of demos 3, 6 and 9 from 2026-12-10 ran on another host (Ubuntu 20.04, cgroup v1), not the measurement machine (Ubuntu 22.04, cgroup v2). They are kept as rehearsals; `docs/goals.md` takes the re-runs on the measurement machine (agreed in PR #6).
+
+On the measurement machine, 2026-12-11: a first series (commit e2939ed, 7 runs) was stopped because demos ran back to back without waiting for the autoscalers (demo 9 failed one check: a game-server scale-in during the AI outage; roadmap P3-4). The second series (commit 24dead3, every demo 3 times, 30 of 30 runs passed every check) is the one in `docs/goals.md`.

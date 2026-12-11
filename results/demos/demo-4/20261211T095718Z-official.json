@@ -1,0 +1,269 @@
+{
+  "demo": 4,
+  "title": "Update during play: helm upgrade to a new image tag",
+  "startedAt": "20261211T095718Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "24dead3",
+  "image": "drawguess/game-server:24dead3",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 2.29,
+    "end": 3.42
+  },
+  "durationS": 201.6,
+  "metrics": {
+    "settle_wait_s": {
+      "value": 111.6,
+      "unit": "s"
+    },
+    "game_server_image": {
+      "value": "drawguess/game-server:24dead3",
+      "unit": ""
+    },
+    "old_tag": {
+      "value": "24dead3",
+      "unit": ""
+    },
+    "new_tag": {
+      "value": "24dead3-u1796983157",
+      "unit": ""
+    },
+    "ai_source": {
+      "value": "worker",
+      "unit": ""
+    },
+    "rooms_drawing_at_upgrade": {
+      "value": 3,
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 66,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 36,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_affected_clients": {
+      "value": 30,
+      "unit": ""
+    },
+    "probe_outages": {
+      "value": 31,
+      "unit": ""
+    },
+    "probe_outage_reasons": {
+      "value": "server-reconnect:31",
+      "unit": ""
+    },
+    "reconnect_max_ms": {
+      "value": 512,
+      "unit": "ms"
+    },
+    "reconnect_p95_ms": {
+      "value": 500,
+      "unit": "ms"
+    },
+    "player_gap_max_ms": {
+      "value": 512,
+      "unit": "ms"
+    },
+    "upgrade_seconds": {
+      "value": 9.3,
+      "unit": "s"
+    },
+    "max_short_ai-inference": {
+      "value": 0,
+      "unit": ""
+    },
+    "max_short_frontend": {
+      "value": 0,
+      "unit": ""
+    },
+    "max_short_game-server": {
+      "value": 0,
+      "unit": ""
+    },
+    "rounds_interrupted_before": {
+      "value": 0,
+      "unit": ""
+    },
+    "rounds_interrupted_after": {
+      "value": 0,
+      "unit": ""
+    },
+    "prom_rounds_interrupted_increase": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_players": {
+      "value": 16,
+      "unit": ""
+    },
+    "drill_rounds_ended": {
+      "value": 6,
+      "unit": ""
+    },
+    "drill_strokes_confirmed": {
+      "value": 1704,
+      "unit": ""
+    },
+    "drill_outages": {
+      "value": 16,
+      "unit": ""
+    },
+    "drill_reconnect_to_state_max_ms": {
+      "value": 406,
+      "unit": "ms"
+    },
+    "drill_offline_drawn": {
+      "value": 10,
+      "unit": ""
+    },
+    "drill_offline_confirmed": {
+      "value": 10,
+      "unit": ""
+    },
+    "drill_dropped_while_away": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_resent_known": {
+      "value": 0,
+      "unit": ""
+    },
+    "drill_late_rounds": {
+      "value": "-",
+      "unit": ""
+    },
+    "drill_round_wall_short_max_ms": {
+      "value": 1,
+      "unit": "ms"
+    },
+    "ai_breaker_opened": {
+      "value": 0,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "every affected player reconnected",
+      "pass": true,
+      "detail": "0 unrecovered"
+    },
+    {
+      "name": "players reconnect < 5 s",
+      "pass": true,
+      "detail": "max 512 ms after detecting the failure"
+    },
+    {
+      "name": "helm upgrade completed",
+      "pass": true,
+      "detail": "every Deployment rolled out in 9.3 s"
+    },
+    {
+      "name": "every running pod is the new version",
+      "pass": true,
+      "detail": "0 pods not on 24dead3-u1796983157"
+    },
+    {
+      "name": "game-server image repository unchanged",
+      "pass": true,
+      "detail": "drawguess/game-server -> drawguess/game-server"
+    },
+    {
+      "name": "ai-inference never below its replicas",
+      "pass": true,
+      "detail": "at most 0 ready pods short of the replica count at that moment (maxUnavailable 0)"
+    },
+    {
+      "name": "frontend never below its replicas",
+      "pass": true,
+      "detail": "at most 0 ready pods short of the replica count at that moment (maxUnavailable 0)"
+    },
+    {
+      "name": "game-server never below its replicas",
+      "pass": true,
+      "detail": "at most 0 ready pods short of the replica count at that moment (maxUnavailable 0)"
+    },
+    {
+      "name": "the rollout reached players",
+      "pass": true,
+      "detail": "30 probe clients lived through an outage"
+    },
+    {
+      "name": "rounds_interrupted unchanged",
+      "pass": true,
+      "detail": "Redis stats:rounds_interrupted 0 -> 0"
+    },
+    {
+      "name": "0 lost strokes (drill: duplicate / missing / lost)",
+      "pass": true,
+      "detail": "0 / 0 / 0 of 1704 confirmed; 0 dropped with their ended round"
+    },
+    {
+      "name": "drill client checks (round ends, recovery, errors, close codes)",
+      "pass": true,
+      "detail": "-"
+    },
+    {
+      "name": "rounds running after the rollout ended within 75 s",
+      "pass": true,
+      "detail": "drill and probe rooms"
+    },
+    {
+      "name": "rounds were running during the rollout",
+      "pass": true,
+      "detail": "3 drill rooms drawing at the upgrade, 6 rounds ended"
+    },
+    {
+      "name": "every round a probe player saw start also ended",
+      "pass": true,
+      "detail": "0 unended, 36 ended of 66 seen starting by 30 players (0 ended by the state after a reconnect; first unended: -)"
+    }
+  ]
+}
