@@ -1,0 +1,166 @@
+{
+  "demo": 1,
+  "title": "One-command deploy on a fresh cluster",
+  "startedAt": "20261211T120445Z",
+  "official": true,
+  "preflight": "pass",
+  "dirty": "",
+  "clockDriftMs": 0,
+  "namespace": "drawguess-dev",
+  "commit": "70275e8",
+  "image": "drawguess/game-server:70275e8",
+  "host": {
+    "cpuModel": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "cpus": 8,
+    "memGiB": 62.6,
+    "os": "Ubuntu 22.04.5 LTS",
+    "kernel": "5.15.0-198-generic",
+    "cgroup": "v2"
+  },
+  "hostLoad": {
+    "start": 4.92,
+    "end": 4.48
+  },
+  "durationS": 51.1,
+  "metrics": {
+    "cluster_age_s": {
+      "value": 156,
+      "unit": "s"
+    },
+    "monitoring_installed": {
+      "value": "true",
+      "unit": ""
+    },
+    "deploy_seconds": {
+      "value": 33.3,
+      "unit": "s"
+    },
+    "images_imported": {
+      "value": 0,
+      "unit": ""
+    },
+    "ready_frontend_first_s": {
+      "value": 7.0,
+      "unit": "s"
+    },
+    "ready_frontend_all_s": {
+      "value": 7.0,
+      "unit": "s"
+    },
+    "ready_redis_first_s": {
+      "value": 18.0,
+      "unit": "s"
+    },
+    "ready_redis_all_s": {
+      "value": 18.0,
+      "unit": "s"
+    },
+    "ready_ai-inference_first_s": {
+      "value": 19.0,
+      "unit": "s"
+    },
+    "ready_ai-inference_all_s": {
+      "value": 20.0,
+      "unit": "s"
+    },
+    "ready_postgres_first_s": {
+      "value": 20.0,
+      "unit": "s"
+    },
+    "ready_postgres_all_s": {
+      "value": 20.0,
+      "unit": "s"
+    },
+    "ready_game-server_first_s": {
+      "value": 29.0,
+      "unit": "s"
+    },
+    "ready_game-server_all_s": {
+      "value": 32.0,
+      "unit": "s"
+    },
+    "ready_order": {
+      "value": "frontend>redis>ai-inference>postgres>game-server",
+      "unit": ""
+    },
+    "probe_server": {
+      "value": "game",
+      "unit": ""
+    },
+    "probe_playing_clients": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_match_starts": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_errors": {
+      "value": "-",
+      "unit": ""
+    },
+    "probe_rounds_started": {
+      "value": 10,
+      "unit": ""
+    },
+    "probe_rounds_ended": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_ended_from_state": {
+      "value": 0,
+      "unit": ""
+    },
+    "probe_rounds_unended": {
+      "value": 0,
+      "unit": ""
+    }
+  },
+  "checks": [
+    {
+      "name": "make deploy succeeded",
+      "pass": true,
+      "detail": "helm upgrade --install --wait, 33.3 s"
+    },
+    {
+      "name": "ConfigMap and Secret created",
+      "pass": true,
+      "detail": "drawguess-config true, drawguess-postgres true"
+    },
+    {
+      "name": "StatefulSets Ready",
+      "pass": true,
+      "detail": "redis, postgres"
+    },
+    {
+      "name": "PVCs Bound",
+      "pass": true,
+      "detail": "2 of 2"
+    },
+    {
+      "name": "every Deployment Ready",
+      "pass": true,
+      "detail": "drawguess-ai-inference 2/2  drawguess-frontend 2/2  drawguess-game-server 3/3  "
+    },
+    {
+      "name": "frontend through the Ingress",
+      "pass": true,
+      "detail": "GET http://localhost:8080/ -> 200"
+    },
+    {
+      "name": "10 players join over /ws and stay connected for 10 s",
+      "pass": true,
+      "detail": "0 outages"
+    },
+    {
+      "name": "players accepted by the server (protocol, room size)",
+      "pass": true,
+      "detail": "server game, errors -"
+    },
+    {
+      "name": "the 10 players play (match started, strokes sent back)",
+      "pass": true,
+      "detail": "10 of 10 drawing"
+    }
+  ]
+}
