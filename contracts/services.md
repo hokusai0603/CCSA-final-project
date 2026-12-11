@@ -24,7 +24,7 @@ The chart provides these; a new variable is added here first (contract change), 
 | Variable | Who | Value in the chart |
 |---|---|---|
 | `PORT` | all | `8080` |
-| `VERSION` | all | image tag; shown in the UI for demo 4 |
+| `VERSION` | all | image tag; shown in the UI for demo 4 (the frontend serves it as `GET /version.json` `{"version": "<tag>"}`; the page polls it every 10 s and after each reconnect) |
 | `POD_NAME` | all | pod name (downward API), for logs and the Pub/Sub `origin` |
 | `COMPONENT` | all | `frontend`, `game-server`, `ai-inference` |
 | `LOG_LEVEL` | all | `info` (ConfigMap `drawguess-config`) |
@@ -34,6 +34,7 @@ The chart provides these; a new variable is added here first (contract change), 
 | `MODEL_PATH` | ai-inference | `/app/model/model.onnx` (not in the chart yet: to be added) |
 | `CATEGORIES_PATH` | ai-inference | path of `categories.txt` inside the image (optional; set by the Dockerfile, P1-5) |
 | `ORT_INTRA_OP_THREADS` | ai-inference | `1` (optional, D12; ONNX Runtime threads per replica) |
+| `FAULT_CRASH_ROOM` | ai-inference | **not set** (test only, P2-5b acceptance): a worker exits before `XACK` on a snapshot of this room, standing in for a snapshot that crashes it. Set for one test with `--set aiInference.env.FAULT_CRASH_ROOM=…`, never in a values file |
 
 ## Per service
 

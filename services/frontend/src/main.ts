@@ -1,7 +1,8 @@
 import { GameClient, type Status } from './client.ts';
 import { Countdown, formatClock } from './countdown.ts';
 import { Painter } from './painter.ts';
-import { aiCountdown, lobby } from './lobby.ts';
+import { aiCountdown, lobby, roundVerdict } from './lobby.ts';
+import { VERSION_POLL_MS, fetchVersion } from './version.ts';
 import {
   CHAT_MAX, NAME_MAX, ROOM_PATTERN, isCorrect,
   type Guess, type Phase, type PlayerInfo, type ServerMsg, type StrokeFields, type Team, type TeamScores,
@@ -295,7 +296,25 @@ function lobbyOverlay(): void {
   overlay({ title: 'Lobby', big: 'Get ready', note: 'press Ready · the host starts the match when everyone is' });
 }
 
+// The release version (demo 4): shown once known; highlighted for a few seconds when it changes.
+let shownVersion: string | null = null;
+async function refreshVersion(): Promise<void> {
+  const v = await fetchVersion();
+  if (v === null || v === shownVersion) return;
+  const el = $('version');
+  el.textContent = `v ${v}`;
+  el.hidden = false;
+  if (shownVersion !== null) {
+    el.classList.add('changed');
+    setTimeout(() => el.classList.remove('changed'), 5000);
+  }
+  shownVersion = v;
+}
+void refreshVersion();
+setInterval(() => void refreshVersion(), VERSION_POLL_MS);
+
 function onStatus(s: Status): void {
+  if (s === 'connected') void refreshVersion(); // a reconnect may land on a newer release
   $('status').textContent = s;
   $('status-dot').classList.toggle('on', s === 'connected');
   if (s === 'replaced') overlay({ title: 'This game is open in another tab', big: 'Paused here', note: 'close this tab, or reload it to play here' });
@@ -361,6 +380,8 @@ function onMessage(msg: ServerMsg): void {
       renderPlayers();
       break;
     case 'ai_guess': {
+      // A guess that arrives after the round ended must not bring "keep drawing" back.
+      if (g.phase !== 'drawing') break;
       g.guesses += 1;
       const right = isCorrect(msg.guesses, g.word);
       const verdict = right
@@ -382,7 +403,9 @@ function onMessage(msg: ServerMsg): void {
         title, big: msg.winner ? TEAM_NAME[msg.winner] : `${msg.teamScores.a} : ${msg.teamScores.b}`,
         color: msg.winner ? TEAM_COLOR[msg.winner] : undefined, note: `it was "${msg.word}"`,
       });
-      if (msg.winner === mine) renderGuesses('Correct — your team scores', null);
+      // Keep the last guesses on screen, but say the round is over (no more "keep drawing").
+      $('verdict').textContent = roundVerdict(msg.winner, mine);
+      $('guess-note').textContent = g.guesses > 0 ? 'round over · last guess' : 'round over';
       renderScore();
       break;
     }
