@@ -226,10 +226,40 @@ if command -v VBoxManage >/dev/null; then
 fi
 ncpu=$(nproc)
 load1=$(cut -d' ' -f1 /proc/loadavg)
-if awk -v l="$load1" -v n="$ncpu" 'BEGIN { exit !(l > n / 4) }'; then
-  measure_warn "load average $load1 on $ncpu CPUs (> $((ncpu / 4))): something else is busy"
+# The load average counts our own cluster too: idle, k3d + monitoring + KEDA + the app keep it at
+# 2.1-2.5 on the 8-CPU lab host while the host is ~90 % idle (2026-12-11: 0.7 cores ours, 0.2
+# others), so it cannot tell whether *something else* is busy. Measure that instead: CPU used
+# over 5 s by every process outside this cluster's node containers. Only the number is printed
+# (it can end up in result files committed to a public repo).
+cluster_ids=$(docker ps -q --no-trunc --filter "label=k3d.cluster=${CLUSTER_NAME}" 2>/dev/null | paste -sd, -)
+other_cpu=$(python3 - "$cluster_ids" <<'EOF'
+import os, sys, time
+ids = [i for i in sys.argv[1].split(",") if i]
+def ours(pid):
+    try:
+        cg = open(f"/proc/{pid}/cgroup").read()
+    except OSError:
+        return True  # gone: not counted
+    return any(i in cg for i in ids)
+def ticks():
+    t = {}
+    for pid in os.listdir("/proc"):
+        if pid.isdigit():
+            try:
+                f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+                t[pid] = int(f[11]) + int(f[12])  # utime + stime
+            except (OSError, IndexError, ValueError):
+                pass
+    return t
+a = ticks(); time.sleep(5); b = ticks()
+used = sum(v - a[p] for p, v in b.items() if p in a and v > a[p] and not ours(p))
+print(round(used / os.sysconf("SC_CLK_TCK") / 5, 2))
+EOF
+)
+if awk -v o="$other_cpu" -v n="$ncpu" 'BEGIN { exit !(o > n / 4) }'; then
+  measure_warn "processes outside the cluster use $other_cpu of $ncpu CPUs (> $((ncpu / 4))): something else is busy (load average $load1)"
 else
-  ok "load average $load1 on $ncpu CPUs"
+  ok "processes outside the cluster use $other_cpu of $ncpu CPUs over 5 s (load average $load1, which includes the cluster)"
 fi
 
 info "== R5 shared host"

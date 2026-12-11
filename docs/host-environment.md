@@ -54,7 +54,9 @@ Images from Docker Verified Publishers / sponsored open-source projects (e.g. `r
 
 **Observed.** The same WebSocket smoke test gave p95 = 46 ms in one run and 6 ms in the next.
 
-**Mitigation.** `make preflight-measure` fails while VMs are running or load average > CPUs/4. Every `demo-<n>.sh` (P3-4) starts with it and prints the host load next to its result. Each number in `goals.md` is the median of ≥ 3 runs.
+**Mitigation.** `make preflight-measure` fails while VMs are running or processes outside our cluster use more than CPUs/4 cores (measured over 5 s). Every `demo-<n>.sh` (P3-4) starts with it and prints the host load next to its result. Each number in `goals.md` is the median of ≥ 3 runs.
+
+Until 2026-12-11 the check was load average > CPUs/4. With the whole stack deployed (k3d, monitoring, KEDA, the real images) and nothing else running, the load average stayed at 2.1–2.5 on the 8-CPU lab host while the host was ~90 % idle (our cluster 0.7 cores, everything else 0.2): the load average counts every runnable thread, including the cluster's own probes and controllers, so it failed on an idle host. The load average is still printed and recorded (`hostLoad`).
 
 ## R5 — shared host and the public ingress port
 
