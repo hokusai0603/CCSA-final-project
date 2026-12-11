@@ -61,3 +61,19 @@ export function roundVerdict(winner: Team | null, mine: Team | null): string {
   if (winner === mine) return 'Round over · your team scores!';
   return `Round over · ${NAME[winner]} got it first`;
 }
+
+/** How long the result screen stays after match_end before the page shows the lobby. */
+export const RESULT_MS = 5_000;
+
+/** The result screen after match_end, from this player's point of view (watchers: mine null). */
+export function matchResult(winner: Team | null, mine: Team | null): { title: string; big: string } {
+  if (winner === null) return { title: 'Match over · equal points', big: 'It\'s a tie' };
+  if (winner === mine) return { title: 'Your team wins the match!', big: `${NAME[winner]} wins` };
+  if (mine === null) return { title: 'Match over', big: `${NAME[winner]} wins` };
+  return { title: 'Match over · good game', big: `${NAME[winner]} wins` };
+}
+
+/** The result screen's countdown line, leftMs until the lobby. */
+export function resultCountdown(leftMs: number): string {
+  return `back to the lobby in ${Math.max(1, Math.ceil(leftMs / 1000))} s`;
+}
