@@ -10,6 +10,7 @@ import { CidSource, Outbox } from '../src/outbox.ts';
 import { RESULT_MS, aiCountdown, lobby, matchResult, resultCountdown, roundVerdict } from '../src/lobby.ts';
 import { MAX_POINTS, PROTO, isCorrect, parseServerMessage, type PlayerInfo, type StrokeRecord } from '../src/protocol.ts';
 import { CHUNK_MS, StrokeBuilder, normalize } from '../src/strokeBuilder.ts';
+import { uuidV4 } from '../src/uuid.ts';
 import { fetchVersion, parseVersion } from '../src/version.ts';
 
 const schema = JSON.parse(readFileSync(new URL('../../../contracts/ws-protocol.schema.json', import.meta.url), 'utf8'));
@@ -250,5 +251,22 @@ describe('result screen (match_end)', () => {
     assert.equal(resultCountdown(4_000), 'back to the lobby in 4 s');
     assert.equal(resultCountdown(1), 'back to the lobby in 1 s');
     assert.equal(resultCountdown(-50), 'back to the lobby in 1 s');
+  });
+});
+
+describe('uuidV4', () => {
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  test('uses crypto.randomUUID when the context has it', () => {
+    assert.equal(uuidV4({ randomUUID: () => 'from-randomUUID', getRandomValues: (a) => a }), 'from-randomUUID');
+  });
+  test('falls back to getRandomValues outside a secure context (no randomUUID)', () => {
+    const noUuid = { getRandomValues: (a: Uint8Array<ArrayBuffer>) => globalThis.crypto.getRandomValues(a) };
+    const ids = new Set(Array.from({ length: 200 }, () => uuidV4(noUuid)));
+    assert.equal(ids.size, 200);
+    for (const id of ids) assert.match(id, V4);
+    const ones = { getRandomValues: (a: Uint8Array<ArrayBuffer>) => a.fill(0xff) };
+    const zeros = { getRandomValues: (a: Uint8Array<ArrayBuffer>) => a };
+    assert.equal(uuidV4(ones), 'ffffffff-ffff-4fff-bfff-ffffffffffff');
+    assert.equal(uuidV4(zeros), '00000000-0000-4000-8000-000000000000');
   });
 });
