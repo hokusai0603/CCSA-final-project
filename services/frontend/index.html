@@ -11,7 +11,7 @@
       <form id="join-form" method="dialog">
         <h1>DrawGuess</h1>
         <label>Your name <input id="join-name" maxlength="20" required autocomplete="nickname" /></label>
-        <label>Room <input id="join-room" maxlength="32" required pattern="[a-z0-9-]{1,32}" /></label>
+        <label>Room <input id="join-room" maxlength="32" required pattern="[a-z0-9\-]{1,32}" /></label>
         <p class="hint">Room: lowercase letters, digits and "-". Share the page link to play together; you join the smaller team and can switch in the lobby.</p>
         <button type="submit" class="primary">Join</button>
       </form>

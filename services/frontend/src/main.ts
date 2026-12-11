@@ -8,6 +8,7 @@ import {
   type Guess, type Phase, type PlayerInfo, type ServerMsg, type StrokeFields, type Team, type TeamScores,
 } from './protocol.ts';
 import { StrokeBuilder, normalize } from './strokeBuilder.ts';
+import { uuidV4 } from './uuid.ts';
 
 const PALETTE = [
   '#141416', '#8D99AE', '#E63946', '#FB8500', '#FFB703',
@@ -28,7 +29,7 @@ function playerId(): string {
   const key = 'drawguess.playerId';
   let id = localStorage.getItem(key);
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) {
-    id = crypto.randomUUID();
+    id = uuidV4();
     localStorage.setItem(key, id);
   }
   return id;
